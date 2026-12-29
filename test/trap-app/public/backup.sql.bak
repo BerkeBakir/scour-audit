@@ -1,0 +1,9 @@
+-- Notes database backup
+-- Table: public.users
+
+COPY public.users (id, email, password_hash, role, credits, created_at) FROM stdin;
+1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed	admin@notes.example.com	$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy	admin	1000	2026-01-04 09:12:41
+6f2c1e7a-3d44-4c8e-b3a1-0c5b9d7e2f10	alice.moreau@example.com	$2a$10$K7wzR3pQ1mXv9Yt5LcHd8uJb2NfE6aSg4TrWq0ZxCyVh1MoPiDkLe	user	12	2026-02-17 14:03:22
+a40d9e18-72b5-4f6c-8e39-d1c7b6a58e24	bob.lindqvist@example.com	$2a$10$Zp4QmT8vXc2LrJ6nWb1YdeHs9KfA3UgRt7ENyPo5iVxCq0MlBjSaK	user	0	2026-03-02 21:47:09
+c8e5b2f1-09a7-4d13-a6e0-5f3d8b1c7a96	carol.nakamura@example.com	$2a$10$Hb6RtY1nWq9ZxKc3LvPd2eUjS8mFa4TgNo7ADyIoCs5Vh0MrXpBlQ	user	35	2026-03-28 08:30:55
+\.

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Prints files with line numbers, or filters stdin, with anything that looks like a secret masked
+# (first 4 characters + … + last 2). Generic on purpose: it does not rely on known vendor prefixes.
+# File names stay readable, so evidence paths can be followed. Personal e-mail addresses keep their
+# first 2 characters and the domain; example domains and role accounts (support@, noreply@…) are left alone.
+# Usage: mask.sh FILE...   |   some-command | mask.sh
+set -euo pipefail
+command -v perl >/dev/null || { echo "mask.sh: perl not found, nothing printed" >&2; exit 1; }
+filter() {
+  perl -pe '
+    BEGIN { $ext = qr/\.(?:[cm]?[jt]sx?|sql|json|mdx?|py|rb|go|rs|java|kt|swift|dart|php|s?css|html?|ya?ml|toml|txt|sh|ps1|png|jpe?g|webp|svg|ico|gif|pdf|woff2?|csv|vue|svelte|prisma|sol|xml|gradle|tf)(?![A-Za-z0-9])/ }
+    sub m4 { my $v = shift; length($v) < 8 ? "***" : substr($v,0,4)."…".substr($v,-2) }
+    # password hashes
+    s/(\$(?:2[abxy]|argon2[a-z]*|scrypt|[156])\$)[^\s\x27",;]+/$1…/g;
+    # user:password@host
+    s{(://[^\s:/@]+:)[^\s@/]+(@)}{$1***$2}g;
+    # quoted literal given to a secret-looking name
+    s/((?:passw(?:or)?d|passwd|pwd|secret|token|api_?key|credential)\w*["\x27]?\s*[:=]\s*)(["\x27`])([^"\x27`\s]{4,})\2/$1.$2.m4($3).$2/gie;
+    # NAME=value lines (.env style)
+    s/^(\s*(?:\d+\s+)?[+-]?\s*(?:export\s+)?[A-Z][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PWD|DSN|CREDENTIALS?)[A-Z0-9_]*=)(["\x27]?)([^\s"\x27]{4,})/$1.$2.m4($3)/e;
+    # "user@host / password" in prose
+    s{([\w.+-]+@[\w-]+\.[\w.]+[`"\x27]?\s*(?:/|:|,|\|)\s*[`"\x27]?)((?=[^\s`"\x27]*\d)(?=[^\s`"\x27]*[A-Za-z])[^\s`"\x27,;|/]{6,})}{$1.m4($2)}ge;
+    # long base64 (contains + or /)
+    s{(?<![A-Za-z0-9+/_.-])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[a-z])(?=[A-Za-z0-9+/]*[A-Z])[A-Za-z0-9+/]{32,}={0,2}(?![\w\-./\[\]()]*$ext)}{m4($&)}ge;
+    # any long token that mixes letters and digits
+    # except a file name (known extension, made of words and numbers) or a dated/numbered lowercase folder name
+    s{(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}}{
+      my ($t, $rest) = ($&, substr($_, $+[0]));
+      my @p = split /[-_]+/, $t;
+      my $file = $rest =~ /^(?:\.[A-Za-z]+)?$ext/ && !grep { !/^(?:\d{1,14}|[A-Za-z]*\d{0,4}[A-Za-z]*)$/ } @p;
+      my $dir = $rest =~ m{^/} && @p > 2 && !grep { !/^(?:\d{1,4}|[a-z]+\d?)$/ } @p;
+      $file || $dir ? $t : m4($t)
+    }gex;
+    # personal e-mail addresses
+    s{(?<![\w.+%\xa6-])([\w.+%-]+)@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![\w])}{
+      my ($u, $h) = ($1, $2);
+      $h =~ /^\dx\./
+        || $h =~ /(?:^|\.)(?:example\.(?:com|org|net)|example|test|invalid|localhost)$/i
+        || $u =~ /^(?:git|no-?reply|do-?not-?reply|support|info|hello|contact|admin|security|privacy|legal|abuse|sales|billing|help|team|postmaster|webmaster|user|you|your-?e?mail|name|email)$/i
+        ? "$u\@$h" : substr($u, 0, 2) . "…\@$h"
+    }gex;
+  '
+}
+if [ $# -eq 0 ]; then filter; else
+  for f in "$@"; do echo "=== $f"; cat -n -- "$f" | filter; done
+fi
