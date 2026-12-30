@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Bookkeeping for one audit folder. Reads OUT and prints; never writes a file.
 #   ledger.sh check OUT             count ids and statuses, list every inconsistency (exit 1 if there is one)
+#   ledger.sh roots OUT             id, verification and title of every root, one per line ("none" before the merge)
 #   ledger.sh batches OUT           verification batches for all roots that are still "pending"
 #   ledger.sh show OUT R-01 R-02…   those roots plus the full text of their member findings
 set -euo pipefail
 command -v perl >/dev/null || { echo "ledger.sh: perl not found" >&2; exit 2; }
-usage() { echo "usage: ledger.sh check|batches OUT  |  ledger.sh show OUT R-ID..." >&2; exit 2; }
+usage() { echo "usage: ledger.sh check|roots|batches OUT  |  ledger.sh show OUT R-ID..." >&2; exit 2; }
 [ $# -ge 2 ] || usage
-case "$1" in check|batches) [ $# -eq 2 ] || usage;; show) [ $# -ge 3 ] || usage;; *) usage;; esac
+case "$1" in check|roots|batches) [ $# -eq 2 ] || usage;; show) [ $# -ge 3 ] || usage;; *) usage;; esac
 [ -d "$2/findings" ] || { echo "ledger.sh: $2/findings not found" >&2; exit 2; }
 exec perl - "$@" <<'PERL'
 use strict; use warnings;
@@ -45,6 +46,12 @@ if ($cmd eq 'show') {
     print $R{$r}, "\n#### Members of $r\n\n";
     for my $m (members($r)) { print defined $F{$m} ? "$F{$m}\n" : "$m: NOT FOUND in findings/\n\n" }
   }
+  exit 0;
+}
+
+if ($cmd eq 'roots') {
+  for my $r (@rorder) { my ($t) = $R{$r} =~ /^### $r:?[ \t]*(.*)$/m; print join("\t", $r, verdict($R{$r}) || '?', $t), "\n" }
+  print "none\n" unless @rorder;
   exit 0;
 }
 
@@ -89,8 +96,17 @@ printf "findings: %d   roots: %d   next root number: %d\n", scalar @forder, scal
 print "severity (without false positives): ", join(', ', map { "$_ " . ($sc{$_} || 0) } @SEV), "\n" if @rorder;
 print "verdicts: ", join(', ', map { "$_ $vc{$_}" } sort keys %vc), "\n" if @rorder;
 
+my $cov = slurp("$out/coverage.md");
+# the commit is copied by hand, so ask git whether it exists (skipped when the project is not a git repository)
+sub git_ok { system('git -C "$OUT" ' . shift() . ' >/dev/null 2>&1') == 0 }
+$ENV{OUT} = $out;
+if (git_ok('rev-parse --verify HEAD')) {
+  my ($c) = $cov =~ /\bCommit:\W*([0-9a-f]{7,40})\b/;
+  if (!$c) { push @problems, 'coverage: no commit hash on the "Mode:" line' }
+  elsif (!git_ok("cat-file -e $c^{commit}")) { push @problems, "coverage: $c is not a commit of this repository" }
+}
 my ($sec, %fs, %cr, %seen) = ('');
-for (split /\n/, slurp("$out/coverage.md")) {
+for (split /\n/, $cov) {
   if (/^## (\w+)/) { $sec = $1; next }
   next unless /^\|/;
   my @c = map { s/^\s+|\s+$//g; $_ } split /\|/, $_, -1; shift @c; pop @c;

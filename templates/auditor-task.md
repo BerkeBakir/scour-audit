@@ -12,7 +12,8 @@ You are the auditor for <AREA_TITLE> (one area, or several if you were given a b
 2. Inventory: <INVENTORY_PATH>
 3. Files assigned to you: <FILE_LIST>
 4. Hidden corners: <HIDDEN_CORNERS_PATH>. Look at every item from the point of view of your own area.
-5. Known root causes: <KNOWN_ROOTS>. Do not report these again. If a check is answered by one, write `issue` with its id in the note. If you find a new place or a worse consequence of one, say so in that note. A different defect in the same file is a new finding.
+5. Known root causes: <KNOWN_ROOTS>. Do not report these again. If a check is answered by one, write `issue` with its id in the note. If you find a new place or a worse consequence of one, say so in that note. A different defect in the same file is a new finding. If this is a command, run it first; it prints id, verification and title of each.
+6. Finding numbers: start at <FIRST_NUMBER> in every area you report on and count up from there (`F-03-<FIRST_NUMBER>`). Another auditor of the same area uses other numbers.
 
 ## Method
 1. Read every assigned file completely (not a summary, the whole file).

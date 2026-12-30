@@ -16,8 +16,9 @@ filter() {
     s{(://[^\s:/@]+:)[^\s@/]+(@)}{$1***$2}g;
     # quoted literal given to a secret-looking name
     s/((?:passw(?:or)?d|passwd|pwd|secret|token|api_?key|credential)\w*["\x27]?\s*[:=]\s*)(["\x27`])([^"\x27`\s]{4,})\2/$1.$2.m4($3).$2/gie;
-    # NAME=value lines (.env style)
-    s/^(\s*(?:\d+\s+)?[+-]?\s*(?:export\s+)?[A-Z][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PWD|DSN|CREDENTIALS?)[A-Z0-9_]*=)(["\x27]?)([^\s"\x27]{4,})/$1.$2.m4($3)/e;
+    # NAME=value (.env style) anywhere in a line, so also behind the "file:line:" that grep prints;
+    # a value that is only a reference to a variable stays readable
+    s/(?<![A-Za-z0-9_])([A-Z_][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PWD|DSN|CREDENTIALS?)[A-Z0-9_]*=)(["\x27]?)(?!(?:\$\{\{|\$\{\w+\}(?![^\s"\x27;])|\$[A-Z_][A-Z0-9_]*(?![^\s"\x27;])|(?:process|import\.meta)\.env\b))([^\s"\x27]{4,})/$1.$2.m4($3)/ge;
     # "user@host / password" in prose
     s{([\w.+-]+@[\w-]+\.[\w.]+[`"\x27]?\s*(?:/|:|,|\|)\s*[`"\x27]?)((?=[^\s`"\x27]*\d)(?=[^\s`"\x27]*[A-Za-z])[^\s`"\x27,;|/]{6,})}{$1.m4($2)}ge;
     # long base64 (contains + or /)

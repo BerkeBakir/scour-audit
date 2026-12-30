@@ -1,6 +1,6 @@
 # Verifier task
 
-Try to refute each root cause below. Project: <PROJECT_PATH>.
+Try to refute each root cause below. Project: <PROJECT_PATH>. If you are given a command instead of the text, run it first; it prints the root causes with all their member findings.
 
 <FINDING_BLOCK>
 
@@ -13,11 +13,12 @@ Try to refute each root cause below. Project: <PROJECT_PATH>.
 3. Is the code path actually reachable (dead code, a disabled flag, test-only)?
 4. Is the severity overstated or understated? Judge the defect as the code stands today, not what a future change could make of it. Apply the "Severity rules" below.
 5. Would the proposed fix remove every member? Name any member that is a different defect.
-6. While reading, did you meet a different defect that none of these blocks describes? Report it as a side defect, unless it is already in this list of known root causes: <KNOWN_ROOTS>. Do not stretch a root to fit it, and do not go looking for more.
+6. While reading, did you meet a different defect that none of these blocks describes? Report it as a side defect, unless it is already in this list of known root causes (or in the output of this command): <KNOWN_ROOTS>. Do not stretch a root to fit it, and do not go looking for more.
 
 ## Severity rules
 - A dangerous path that opens only when an environment variable is missing: at most info if the user or a live check confirmed that the variable is set in production; otherwise judge it as reachable.
 - A defect behind a feature flag that is off: rate it as of today and write the other severity next to it, for example `info (high once PAYMENTS_ENABLED is on)`.
+- A defect whose severity depends on another root cause (it is harmless only because of that one, or dangerous only together with it): rate it as of today, with the other root as it is now, and write the other severity and the root id next to it, for example `low (medium once R-12 is fixed)`.
 
 ## Return (one block per root cause)
 - id

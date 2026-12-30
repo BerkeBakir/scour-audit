@@ -1,10 +1,10 @@
 # Coverage ledger: <PROJECT> - <DATE>
 
-Mode: <full|quick> · Commit: <HEAD hash>
+Mode: <full|quick> · Commit: <full HEAD hash, from `git rev-parse HEAD`>
 
 ## Files
 | file | assigned areas | auditors that read it | status |
-(status: read | searched | unread | blocked:<reason>; `read` = some auditor read the whole file, `searched` = only searched with patterns or read in part)
+(status: read | searched | unread | blocked:<reason>; `read` = some auditor read the whole file, `searched` = only searched with patterns or read in part; assigned areas is `all` in a small project)
 
 ## Checks
 | check | result | auditor | finding |

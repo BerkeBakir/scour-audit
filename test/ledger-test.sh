@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Tests scripts/ledger.sh on small made-up audit folders in a temp directory. Usage: bash test/ledger-test.sh
+set -u
+LEDGER="$(cd "$(dirname "$0")/.." && pwd)/scripts/ledger.sh"
+FAIL=0; N=0
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+# has NAME EXPECTED_EXIT TEXT COMMAND...: exit code matches and the output contains TEXT
+has() {
+  local name="$1" want="$2" text="$3" out code; shift 3
+  out=$("$@" 2>&1); code=$?; N=$((N + 1))
+  [ $code -eq "$want" ] && [[ "$out" == *"$text"* ]] || { FAIL=1; printf 'FAIL: %s (exit %s, expected %s with "%s")\n%s\n' "$name" $code "$want" "$text" "$out"; }
+}
+commit_is() { sed -i "s/^Mode:.*/Mode: full · Commit: $1/" "$O/coverage.md"; }
+
+git init -q "$T/app"
+git -C "$T/app" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m one
+HEAD=$(git -C "$T/app" rev-parse HEAD)
+O="$T/app/docs/scour/2026-01-01"; mkdir -p "$O/findings"
+printf '### F-03-01: No owner check\n- severity: high\n- root: R-01\n\n### F-03-101: Open list\n- severity: low\n- root: R-02\n' > "$O/findings/03.md"
+printf '### R-01: No owner check on notes\n- severity: high\n- members: F-03-01\n- verification: pending\n\n### R-02: User list is open\n- severity: low (medium while R-01 is open)\n- members: F-03-101\n- verification: false positive\n' > "$O/roots.md"
+printf '# Coverage ledger\n\nMode: full\n\n## Files\n| a.ts | 03 | x | read |\n\n## Checks\n| C-03-01 | issue | x | F-03-01 |\n' > "$O/coverage.md"
+
+commit_is "$HEAD";        has 'right commit'          0 'OK:' bash "$LEDGER" check "$O"
+commit_is "${HEAD:0:10}"; has 'short commit'          0 'OK:' bash "$LEDGER" check "$O"
+# one wrong digit, as a copying subagent makes it
+last=${HEAD: -1}; [ "$last" = 0 ] && wrong=1 || wrong=0
+commit_is "${HEAD%?}$wrong"; has 'mistyped commit'    1 'is not a commit of this repository' bash "$LEDGER" check "$O"
+commit_is '<HEAD hash>';  has 'commit never filled'   1 'no commit hash' bash "$LEDGER" check "$O"
+mkdir -p "$T/plain"; cp -r "$O/." "$T/plain/"
+has 'project without git' 0 'OK:' env GIT_CEILING_DIRECTORIES="$T" bash "$LEDGER" check "$T/plain"
+
+has 'roots: pending'         0 $'R-01\tpending\tNo owner check on notes' bash "$LEDGER" roots "$O"
+has 'roots: false positive'  0 $'R-02\tfalse positive\tUser list is open' bash "$LEDGER" roots "$O"
+rm "$O/roots.md"
+has 'roots: before the merge' 0 'none' bash "$LEDGER" roots "$O"
+
+[ $FAIL -eq 0 ] && echo "OK: $N ledger cases passed"
+exit $FAIL

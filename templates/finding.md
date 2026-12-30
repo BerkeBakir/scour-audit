@@ -37,9 +37,12 @@ Written by the orchestrator to `roots.md`. One root cause = one defect that one 
 - low: a missing best practice with limited impact
 - info: not a risk, but a situation worth knowing about
 
-Two severity rules:
+Three severity rules:
 - A dangerous path that opens only when an environment variable is missing is at most info when the variable is confirmed to be set in production.
-- For a defect behind a feature flag that is off, write today's severity first and the later one in brackets: `severity: info (high once PAYMENTS_ENABLED is on)`. Counts use the first word.
+- For a defect behind a feature flag that is off, write today's severity first and the later one in brackets: `severity: info (high once PAYMENTS_ENABLED is on)`.
+- For a defect whose severity depends on another root cause, write today's severity first and the other one with that root's id in brackets: `severity: low (medium once R-12 is fixed)`. Name R-12's dependants in its `fix` field, so the owner sees what fixing it opens.
+
+Counts and verification batches use the first word.
 
 ## Masking
 Keys, passwords, tokens: first 4 characters + `…` + last 2 characters. The full value is never written to any output.
