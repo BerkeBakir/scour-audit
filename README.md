@@ -82,13 +82,15 @@ Use Scour only on systems you own or are allowed to audit.
 
 ## Cost
 
-An audit uses many subagents and can hit your plan's usage limit. Measured in December 2026:
+An audit uses many subagents and can hit your plan's usage limit. Measured in December 2026 and January 2027:
 
 | project | mode | time | subagents | subagent tokens |
 |---|---|---|---|---|
 | test app, 35 files, about 600 lines | quick | about 30 min | 64 | not measured |
 | test app, 35 files, about 600 lines | full | about 26 min | 63 | not measured |
 | test app again, after a round of prompt changes | full | 42 min | 60 | about 10 million |
+| test app, January 2027 | quick | 29 min | 42 | 6.6 million |
+| same copy, on top of that quick audit | full | 19 min | 18 | 3.4 million |
 | private web app, about 70,000 lines | quick | about 65 min | 46 | 12.1 million |
 | same app, on top of that quick audit | full | 81 min | 54 | 12.1 million |
 
@@ -108,7 +110,7 @@ claude
 
 Run `/scour full` there and compare the report with [test/ANSWER-KEY.md](test/ANSWER-KEY.md).
 
-In our runs, `full` found 36 of 36 planted problems, three times, and `quick` found all 17 in its areas. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The smaller corrections that came out of that run are newer than every run, and building `full` on a finished `quick` audit has not been tested on this app. Severities often differ from the key, usually lower, because the verifiers look at what is reachable today.
+In our runs, `full` found 36 of 36 planted problems three times, and `quick` found all 17 in its areas twice. A `full` run on top of a `quick` one found 35 of 36: a broken link was noted in the ledger but did not reach the report. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The corrections that came out of that run were tested in the `quick` and `full` runs of 1 January 2027. Splitting a large project by line count has not been tested. Severities often differ from the key, usually lower, because the verifiers look at what is reachable today.
 
 After changing a skill file, run `bash validate.sh`. It checks the structure of the skill, not the quality of an audit. After changing a script, also run `bash test/mask-test.sh` and `bash test/ledger-test.sh`.
 

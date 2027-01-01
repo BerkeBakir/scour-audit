@@ -10,6 +10,22 @@ filter() {
   perl -pe '
     BEGIN { $ext = qr/\.(?:[cm]?[jt]sx?|sql|json|mdx?|py|rb|go|rs|java|kt|swift|dart|php|s?css|html?|ya?ml|toml|txt|sh|ps1|png|jpe?g|webp|svg|ico|gif|pdf|woff2?|csv|vue|svelte|prisma|sol|xml|gradle|tf)(?![A-Za-z0-9])/ }
     sub m4 { my $v = shift; length($v) < 8 ? "***" : substr($v,0,4)."…".substr($v,-2) }
+    # name of a secret in any case: must END in the secret word, so max_tokens, token_url, secretName do not count
+    BEGIN { $name = qr/(?<![A-Za-z0-9_.-])(?:[\w.-]*[_.-])?(?i:\w*(?:passw(?:or)?d|passwd|passphrase|pwd|secret|token|credentials?)|\w*(?:api|secret|private|access|auth|encryption|signing)[_-]?key|db[_-]?pass)/ }
+    # true when an unquoted value is a reference, a type or other code instead of a literal secret
+    sub code {
+      my ($n, $v, $yaml) = @_;
+      return 1 if $yaml && $v =~ /\D[,;]$/;
+      return 1 if $v =~ /^\$\{\w+\}[,;)\]}`]*$/;
+      $v =~ s/[,;)\]}`]+$//;
+      (my $last = $n) =~ s/.*[.-]//;
+      return $v =~ /^(?:\$\{\{|\$\(|\$\d$|\$[A-Z_][A-Z0-9_]*$)/
+        || $v =~ /^[<>{\[(=!*&|`]/
+        || $v =~ /^(?:string|str|number|boolean|bool|null|none|nil|undefined|true|false|any|unknown|never|required|optional|text|varchar)\b(?![-.])/i
+        || $v =~ /^\$?\Q$last\E$/i
+        || $v =~ /^[A-Za-z_][\w.?]*\(/
+        || $v =~ /^(?:this|self|process|import|os|env|req|request|res|response|config|settings|secrets|data|body|user|input|form|args|params|opts|options|props|ctx|session|values?|state)\??\.[A-Za-z_]/
+    }
     # password hashes
     s/(\$(?:2[abxy]|argon2[a-z]*|scrypt|[156])\$)[^\s\x27",;]+/$1…/g;
     # user:password@host
@@ -19,6 +35,12 @@ filter() {
     # NAME=value (.env style) anywhere in a line, so also behind the "file:line:" that grep prints;
     # a value that is only a reference to a variable stays readable
     s/(?<![A-Za-z0-9_])([A-Z_][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PWD|DSN|CREDENTIALS?)[A-Z0-9_]*=)(["\x27]?)(?!(?:\$\{\{|\$\{\w+\}(?![^\s"\x27;])|\$[A-Z_][A-Z0-9_]*(?![^\s"\x27;])|(?:process|import\.meta)\.env\b))([^\s"\x27]{4,})/$1.$2.m4($3)/ge;
+    # NAME: value (unquoted YAML)
+    s/(?<![A-Za-z0-9_])([A-Z_][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASS|PWD|DSN|CREDENTIALS?)[A-Z0-9_]*)(:[ \t]+)([^\s"\x27]{4,})/code($1,$3) ? $& : $1.$2.m4($3)/ge;
+    # name: value where the value ends the line; a trailing comma or semicolon means code, unless it is a number
+    s/($name)(:[ \t]+)([^\s"\x27]{4,})(?=\s*$|\s+#)/code($1,$3,1) ? $& : $1.$2.m4($3)/ge;
+    # name=value in any case
+    s/($name)(=)([^\s"\x27]{4,})/code($1,$3) ? $& : $1.$2.m4($3)/ge;
     # "user@host / password" in prose
     s{([\w.+-]+@[\w-]+\.[\w.]+[`"\x27]?\s*(?:/|:|,|\|)\s*[`"\x27]?)((?=[^\s`"\x27]*\d)(?=[^\s`"\x27]*[A-Za-z])[^\s`"\x27,;|/]{6,})}{$1.m4($2)}ge;
     # long base64 (contains + or /)
