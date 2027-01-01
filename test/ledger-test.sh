@@ -31,6 +31,20 @@ has 'project without git' 0 'OK:' env GIT_CEILING_DIRECTORIES="$T" bash "$LEDGER
 
 has 'roots: pending'         0 $'R-01\tpending\tNo owner check on notes' bash "$LEDGER" roots "$O"
 has 'roots: false positive'  0 $'R-02\tfalse positive\tUser list is open' bash "$LEDGER" roots "$O"
+has 'carried: none'          0 'none' bash "$LEDGER" carried "$O"
+row() { printf '# Coverage ledger\n\nMode: full · Commit: %s\n\n## Checks\n| check | result | auditor | finding |\n|---|---|---|---|\n%s\n' "$HEAD" "$1" > "$O/coverage.md"; }
+row '| C-12-04 | issue | tidy | `/pricing` is a dead link; R-01 |'
+has 'carried: note'          0 'C-12-04 | tidy | `/pricing` is a dead link; R-01' bash "$LEDGER" carried "$O"
+has 'carried: root text'     0 '### R-01: No owner check on notes' bash "$LEDGER" carried "$O"
+has 'check: known root'      0 'OK:' bash "$LEDGER" check "$O"
+row '| C-12-04 | no issue | tidy | R-01 is elsewhere |'
+has 'carried: only issues'   0 'none' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy | dead link |'
+has 'check: issue without id' 1 'C-12-04 is an issue but names no finding or root' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy | R-09 |'
+has 'check: unknown root'    1 'C-12-04 names R-09, which does not exist' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy | F-12-09 |'
+has 'check: dropped finding' 1 'C-12-04 names F-12-09, which does not exist' bash "$LEDGER" check "$O"
 rm "$O/roots.md"
 has 'roots: before the merge' 0 'none' bash "$LEDGER" roots "$O"
 

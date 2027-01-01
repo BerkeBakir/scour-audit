@@ -62,8 +62,8 @@ If an audit stops halfway, for example at a usage limit, run the same command ag
 2. **Auditors:** one subagent per area works through its checks. Small projects use bundles of areas.
 3. **Double check:** secrets, authorization, database and payments are audited twice, independently.
 4. **Merge and verify:** duplicate findings become one root cause, and separate agents try to disprove each root cause.
-5. **Attack chains:** combines the confirmed problems into the worst realistic outcomes, with the cheapest fix that breaks each chain.
-6. **Gap hunt:** sends unread files and unanswered checks back for another look.
+5. **Gap hunt:** sends unread files and unanswered checks back for another look, and looks for problems that were noted but never written up.
+6. **Attack chains:** combines the confirmed problems into the worst realistic outcomes, with the cheapest fix that breaks each chain.
 7. **Report:** root causes by severity, what was covered and what was not.
 
 ## Safety
@@ -91,6 +91,8 @@ An audit uses many subagents and can hit your plan's usage limit. Measured in De
 | test app again, after a round of prompt changes | full | 42 min | 60 | about 10 million |
 | test app, January 2027 | quick | 29 min | 42 | 6.6 million |
 | same copy, on top of that quick audit | full | 19 min | 18 | 3.4 million |
+| test app, after the next round of changes | quick | 25 min | 45 | 7.3 million |
+| same copy, on top of that quick audit | full | 25 min | 32 | 6.2 million |
 | private web app, about 70,000 lines | quick | about 65 min | 46 | 12.1 million |
 | same app, on top of that quick audit | full | 81 min | 54 | 12.1 million |
 
@@ -110,9 +112,9 @@ claude
 
 Run `/scour full` there and compare the report with [test/ANSWER-KEY.md](test/ANSWER-KEY.md).
 
-In our runs, `full` found 36 of 36 planted problems three times, and `quick` found all 17 in its areas twice. A `full` run on top of a `quick` one found 35 of 36: a broken link was noted in the ledger but did not reach the report. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The corrections that came out of that run were tested in the `quick` and `full` runs of 1 January 2027. Splitting a large project by line count has not been tested. Severities often differ from the key, usually lower, because the verifiers look at what is reachable today.
+In our runs, `full` found 36 of 36 planted problems three times, and `quick` found all 17 in its areas three times. The first `full` run on top of a `quick` one found 35 of 36: a broken link was noted in the ledger but did not reach the report. After a change to the instructions, a new `quick` plus `full` run found 36 of 36. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The corrections that came out of that run were tested in the `quick` and `full` runs of 1 January 2027. Splitting a large project by line count has not been tested. Severities often differ from the key, usually lower, because the verifiers look at what is reachable today.
 
-After changing a skill file, run `bash validate.sh`. It checks the structure of the skill, not the quality of an audit. After changing a script, also run `bash test/mask-test.sh` and `bash test/ledger-test.sh`.
+After changing a skill file, run `bash validate.sh`. It checks the structure of the skill, not the quality of an audit. After changing a script, also run `bash test/mask-test.sh`, `bash test/ledger-test.sh` and `bash test/rules-test.sh`.
 
 ## Limitations
 

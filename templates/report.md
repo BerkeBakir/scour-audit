@@ -11,7 +11,7 @@ A severity distribution table (root causes per critical/high/medium/low/info; st
 For each chain: its name, the findings it uses, a step-by-step scenario, the outcome, and the cheapest fix that breaks the chain.
 
 ## 3. Findings (one block per root cause)
-The root-cause blocks from `roots.md`, ordered by severity: critical and high in full; medium with evidence, scenario and fix; low and info as one table (id, where, problem, fix). List the member finding ids in each block; the raw findings stay in `findings/`.
+The root-cause blocks from `roots.md`, ordered by severity: critical and high in full; medium with evidence, scenario and fix; low and info as one table (id, where, problem, fix). List the member finding ids in each block; the raw findings stay in `findings/`. Add the `verifier_note` where the verdict is `likely` or where it limits the claim.
 
 ## 4. Coverage summary
 Number of files read, searched only and blocked, number of checks processed, conditional modules opened.
@@ -20,7 +20,7 @@ Number of files read, searched only and blocked, number of checks processed, con
 File or source, reason, and the blind spot it leaves.
 
 ## Appendix A. False positives
-Id, title, why it was dismissed.
+Id, title, why it was dismissed (the root's `verifier_note`).
 
 ## Appendix B. Unavailable tools
 gitleaks / npm audit / pip-audit / live database access: was it available, and if not, what was done instead.

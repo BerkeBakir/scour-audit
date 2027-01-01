@@ -2,13 +2,14 @@
 # Bookkeeping for one audit folder. Reads OUT and prints; never writes a file.
 #   ledger.sh check OUT             count ids and statuses, list every inconsistency (exit 1 if there is one)
 #   ledger.sh roots OUT             id, verification and title of every root, one per line ("none" before the merge)
+#   ledger.sh carried OUT           every "issue" check that names a root, with its note, then those roots
 #   ledger.sh batches OUT           verification batches for all roots that are still "pending"
 #   ledger.sh show OUT R-01 R-02…   those roots plus the full text of their member findings
 set -euo pipefail
 command -v perl >/dev/null || { echo "ledger.sh: perl not found" >&2; exit 2; }
-usage() { echo "usage: ledger.sh check|roots|batches OUT  |  ledger.sh show OUT R-ID..." >&2; exit 2; }
+usage() { echo "usage: ledger.sh check|roots|carried|batches OUT  |  ledger.sh show OUT R-ID..." >&2; exit 2; }
 [ $# -ge 2 ] || usage
-case "$1" in check|roots|batches) [ $# -eq 2 ] || usage;; show) [ $# -ge 3 ] || usage;; *) usage;; esac
+case "$1" in check|roots|carried|batches) [ $# -eq 2 ] || usage;; show) [ $# -ge 3 ] || usage;; *) usage;; esac
 [ -d "$2/findings" ] || { echo "ledger.sh: $2/findings not found" >&2; exit 2; }
 exec perl - "$@" <<'PERL'
 use strict; use warnings;
@@ -52,6 +53,29 @@ if ($cmd eq 'show') {
 if ($cmd eq 'roots') {
   for my $r (@rorder) { my ($t) = $R{$r} =~ /^### $r:?[ \t]*(.*)$/m; print join("\t", $r, verdict($R{$r}) || '?', $t), "\n" }
   print "none\n" unless @rorder;
+  exit 0;
+}
+
+# rows of one coverage table, split into trimmed cells (header and ruler left out)
+sub rows { my ($want) = @_; my ($sec, @r) = ('');
+  for (split /\n/, slurp("$out/coverage.md")) {
+    if (/^## (\w+)/) { $sec = $1; next }
+    next unless $sec eq $want && /^\|/;
+    my @c = map { s/^\s+|\s+$//g; $_ } split /\|/, $_, -1; shift @c; pop @c;
+    push @r, \@c unless @c < 2 || $c[0] =~ /^(file|check)$/ || $c[0] =~ /^:?-+:?$/;
+  } @r }
+
+if ($cmd eq 'carried') {
+  my (%use, $n);
+  for my $c (rows('Checks')) {
+    my $note = join ' | ', @$c[2 .. $#$c];
+    next unless $c->[1] =~ /^issue\b/ and my @r = $note =~ /\b($RID)\b/g;
+    print "## Checks that name a root (check, auditor, note)\n" unless $n++;
+    print "$c->[0] | $note\n"; $use{$_}++ for @r;
+  }
+  print "none\n" unless $n;
+  print "\n## Roots they name\n" if $n;
+  for my $r (grep { $use{$_} } @rorder) { (my $b = $R{$r}) =~ s/\s+\z//; print "$b\n\n" }
   exit 0;
 }
 
@@ -105,23 +129,25 @@ if (git_ok('rev-parse --verify HEAD')) {
   if (!$c) { push @problems, 'coverage: no commit hash on the "Mode:" line' }
   elsif (!git_ok("cat-file -e $c^{commit}")) { push @problems, "coverage: $c is not a commit of this repository" }
 }
-my ($sec, %fs, %cr, %seen) = ('');
-for (split /\n/, $cov) {
-  if (/^## (\w+)/) { $sec = $1; next }
-  next unless /^\|/;
-  my @c = map { s/^\s+|\s+$//g; $_ } split /\|/, $_, -1; shift @c; pop @c;
-  next if @c < 2 || $c[0] =~ /^(file|check)$/ || $c[0] =~ /^:?-+:?$/;
-  if ($sec eq 'Files') {
-    my ($s) = ($c[-1] // '') =~ /^(read|searched|unread|blocked)\b/;
-    push @problems, "coverage: file $c[0]: unknown status \"$c[-1]\"" unless $s;
-    push @problems, "coverage: file $c[0] is listed twice" if $seen{"f $c[0]"}++;
-    $fs{ $s // '?' }++;
-  } elsif ($sec eq 'Checks') {
-    my ($s) = $c[1] =~ m{^(issue|no issue|n/a|blocked|listed|empty)(?![\w])};
-    push @problems, "coverage: $c[0]: unknown result \"$c[1]\"" unless $s;
-    push @problems, "coverage: $c[0] is listed twice" if $seen{"c $c[0]"}++;
-    $cr{ $s // '?' }++;
-  }
+my (%fs, %cr, %seen);
+for (rows('Files')) {
+  my @c = @$_;
+  my ($s) = ($c[-1] // '') =~ /^(read|searched|unread|blocked)\b/;
+  push @problems, "coverage: file $c[0]: unknown status \"$c[-1]\"" unless $s;
+  push @problems, "coverage: file $c[0] is listed twice" if $seen{"f $c[0]"}++;
+  $fs{ $s // '?' }++;
+}
+for (rows('Checks')) {
+  my @c = @$_;
+  my ($s) = $c[1] =~ m{^(issue|no issue|n/a|blocked|listed|empty)(?![\w])};
+  push @problems, "coverage: $c[0]: unknown result \"$c[1]\"" unless $s;
+  push @problems, "coverage: $c[0] is listed twice" if $seen{"c $c[0]"}++;
+  $cr{ $s // '?' }++;
+  my $note = join ' ', @c[2 .. $#c];
+  my @f = $note =~ /\b($FID)\b/g; my @r = $note =~ /\b($RID)\b/g;
+  push @problems, "coverage: $c[0] is an issue but names no finding or root" if ($s // '') eq 'issue' && !@f && !@r;
+  push @problems, "coverage: $c[0] names $_, which does not exist" for grep { !$F{$_} } @f;
+  push @problems, "coverage: $c[0] names $_, which does not exist" for grep { @rorder && !$R{$_} } @r;
 }
 print "files: ",  join(', ', map { "$_ $fs{$_}" } sort keys %fs) || 'none', "\n";
 print "checks: ", join(', ', map { "$_ $cr{$_}" } sort keys %cr) || 'none', "\n";

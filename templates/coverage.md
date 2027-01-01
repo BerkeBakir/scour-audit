@@ -8,10 +8,11 @@ Mode: <full|quick> · Commit: <full HEAD hash, from `git rev-parse HEAD`>
 
 ## Checks
 | check | result | auditor | finding |
-(result: issue | no issue | n/a | blocked | listed | empty; no other word)
+(result: issue | no issue | n/a | blocked | listed | empty; no other word. `finding` = the ids and the auditor's note; an `issue` names at least one finding or root id)
 
 ## Finish condition
 - files with status "unread": 0
 - checks with result "empty": 0
 - `scripts/ledger.sh check` ends with OK
-If one of these does not hold, Phase 6 runs again.
+- `scripts/ledger.sh batches` prints "no pending roots"
+If one of these does not hold, Phase 5 runs again.

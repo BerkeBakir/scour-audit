@@ -29,6 +29,7 @@ Written by the orchestrator to `roots.md`. One root cause = one defect that one 
 - scenario: the most severe realistic one, then one line for each different consequence a member adds
 - fix: the single change that removes every member
 - verification: pending | confirmed | likely | false positive
+- verifier_note: why the verifier decided so, one or two sentences with `file:line` (empty while pending)
 
 ## Severity scale
 - critical: unauthenticated data leak or takeover, a leaked live key, unbounded financial loss
@@ -40,7 +41,7 @@ Written by the orchestrator to `roots.md`. One root cause = one defect that one 
 Three severity rules:
 - A dangerous path that opens only when an environment variable is missing is at most info when the variable is confirmed to be set in production.
 - For a defect behind a feature flag that is off, write today's severity first and the later one in brackets: `severity: info (high once PAYMENTS_ENABLED is on)`.
-- For a defect whose severity depends on another root cause, write today's severity first and the other one with that root's id in brackets: `severity: low (medium once R-12 is fixed)`. Name R-12's dependants in its `fix` field, so the owner sees what fixing it opens.
+- For a defect whose severity depends on another root cause, write today's severity first and the other one with that root's id in brackets: `severity: low (medium once R-12 is fixed)`. Name R-12's dependants in its `fix` field, so the owner sees what fixing it opens. If the condition is not a root cause, write it in a few words instead: `severity: low (high once uploads work)`.
 
 Counts and verification batches use the first word.
 

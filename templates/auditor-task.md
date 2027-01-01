@@ -12,12 +12,15 @@ You are the auditor for <AREA_TITLE> (one area, or several if you were given a b
 2. Inventory: <INVENTORY_PATH>
 3. Files assigned to you: <FILE_LIST>
 4. Hidden corners: <HIDDEN_CORNERS_PATH>. Look at every item from the point of view of your own area.
-5. Known root causes: <KNOWN_ROOTS>. Do not report these again. If a check is answered by one, write `issue` with its id in the note. If you find a new place or a worse consequence of one, say so in that note. A different defect in the same file is a new finding. If this is a command, run it first; it prints id, verification and title of each.
+5. Known root causes: <KNOWN_ROOTS>. If this is a command, run it first; it prints id, verification and title of each.
+   - Do not report a known root again. A known root covers what you found only if its own text states that defect. If the title does not say it, read the root: `<LEDGER> show <OUT> R-45`.
+   - If the text does not state it, write your own finding, even when the same change would fix both, and name the root in the note. Example: R-45 says "no price page or terms"; you see that the home page links to `/pricing`, which does not exist. The dead link is a finding.
+   - If a known root covers the check, write `issue` with its id in the note. Say in that note, with `file:line`, every new place, every worse consequence and every mistake in the root's text. When in doubt, write a finding: a duplicate is merged later, a defect you leave out is lost.
 6. Finding numbers: start at <FIRST_NUMBER> in every area you report on and count up from there (`F-03-<FIRST_NUMBER>`). Another auditor of the same area uses other numbers.
 
 ## Method
 1. Read every assigned file completely (not a summary, the whole file).
-2. For each check: find the relevant code and record the result with exactly one of these words: `issue` (a finding or known root covers it), `no issue`, `n/a` (the feature does not exist here), `blocked` (could not be checked; reason in the note), `listed` (the check only asks for a list or table, and you delivered it). Never write pass, fail, ok or done.
+2. For each check: find the relevant code and record the result with exactly one of these words: `issue` (a finding or known root covers it), `no issue`, `n/a` (the feature does not exist here), `blocked` (could not be checked; reason in the note), `listed` (the check only asks for a list or table, you delivered it, and nothing in it is a problem; if an entry is a problem, write a finding and `issue`). Never write pass, fail, ok or done.
 3. Search the whole repository for every expression under "Suspicious patterns".
 4. If you notice something related to your area that is not on the list, report it as a finding anyway.
 5. Before you report, look for what already handles it: a later migration or later code that redefines or restores it, a scheduled job that cleans it up, the condition under which a UI element is shown, a placeholder value that only looks real. Read that code; do not assume either way.

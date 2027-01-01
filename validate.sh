@@ -89,7 +89,7 @@ check_support_files() {
   for t in common-rules auditor-task verifier-task finding report coverage; do
     [ -s "$ROOT/templates/$t.md" ] || missing "templates/$t.md: file not found or empty"
   done
-  for t in mask ledger; do
+  for t in mask ledger rules; do
     if [ -s "$ROOT/scripts/$t.sh" ]; then
       bash -n "$ROOT/scripts/$t.sh" 2>/dev/null || missing "scripts/$t.sh: syntax error"
     else
@@ -98,6 +98,9 @@ check_support_files() {
   done
   for t in auditor-task verifier-task; do
     grep -qF '<COMMON_RULES>' "$ROOT/templates/$t.md" 2>/dev/null || missing "templates/$t.md: <COMMON_RULES> not found"
+  done
+  for t in auditor-task verifier-task; do
+    grep -qF '<FINDING_TEMPLATE>' "$ROOT/templates/$t.md" 2>/dev/null || missing "templates/$t.md: <FINDING_TEMPLATE> not found"
   done
   for t in '<MASK_SCRIPT>' '<PROJECT_PATH>'; do
     grep -qF "$t" "$ROOT/templates/common-rules.md" 2>/dev/null || missing "templates/common-rules.md: $t not found"
