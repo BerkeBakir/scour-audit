@@ -2,7 +2,8 @@
 # Bookkeeping for one audit folder. Reads OUT and prints; never writes a file.
 #   ledger.sh check OUT             count ids and statuses, list every inconsistency (exit 1 if there is one)
 #   ledger.sh roots OUT             id, verification and title of every root, one per line ("none" before the merge)
-#   ledger.sh carried OUT           every "issue" check that names a root, with its note, then those roots
+#   ledger.sh carried OUT           every "issue" check that names a root, with its note, then those roots;
+#                                   a finding id is followed by its root in square brackets; the part of a note up to its last "(compared)" is done and left out
 #   ledger.sh batches OUT           verification batches for all roots that are still "pending"
 #   ledger.sh show OUT R-01 R-02…   those roots plus the full text of their member findings
 set -euo pipefail
@@ -66,12 +67,16 @@ sub rows { my ($want) = @_; my ($sec, @r) = ('');
   } @r }
 
 if ($cmd eq 'carried') {
-  my (%use, $n);
+  my (%use, $n, %of);
+  for my $r (@rorder) { $of{$_} //= $r for members($r) }
   for my $c (rows('Checks')) {
-    my $note = join ' | ', @$c[2 .. $#$c];
+    my $note = join ' | ', @$c[3 .. $#$c];
+    $note =~ s/^.*\(compared\)[\s;,.|]*//;
     next unless $c->[1] =~ /^issue\b/ and my @r = $note =~ /\b($RID)\b/g;
+    $note =~ s/\b($FID)\b/$of{$1} ? "$1 [$of{$1}]" : $1/ge;    # a note may cite a finding instead of its root
+    @r = $note =~ /\b($RID)\b/g;
     print "## Checks that name a root (check, auditor, note)\n" unless $n++;
-    print "$c->[0] | $note\n"; $use{$_}++ for @r;
+    print "$c->[0] | $c->[2] | $note\n"; $use{$_}++ for @r;
   }
   print "none\n" unless $n;
   print "\n## Roots they name\n" if $n;
@@ -104,6 +109,10 @@ for my $r (@rorder) {
   push @problems, "$r: unreadable severity" unless $s;
   push @problems, "$r: unreadable verification" unless $v;
   push @problems, "$r: no members" unless @m;
+  for my $c (field($R{$r}, 'severity') =~ /\b($RID)\b/g) {    # the obstacle named in a conditional severity
+    push @problems, "$r: its severity names $c, which does not exist" unless $R{$c};
+    push @problems, "$r: its severity names $c, which is a false positive" if $v ne 'false positive' && $R{$c} && verdict($R{$c}) eq 'false positive';
+  }
   for my $m (@m) { push @{ $in{$m} }, $r; push @problems, "$r: member $m does not exist in findings/" unless $F{$m} }
   $vc{ $v || '?' }++; $sc{ $s || '?' }++ unless $v eq 'false positive';
   (my $n = $r) =~ s/^R-0*(?=\d)//; $maxr = $n if $n > $maxr;

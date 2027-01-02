@@ -5,7 +5,7 @@ Write the report in the language the user is speaking; keep field names in Engli
 Mode: <full|quick> · Duration: <min> · Files audited: <n> · Checks covered: <n>
 
 ## 1. Executive summary
-A severity distribution table (root causes per critical/high/medium/low/info; state the raw finding count once, below the table) and the 10 most important root causes (id, title, impact, one sentence each).
+A severity distribution table (root causes per critical/high/medium/low/info; state the raw finding count once, below the table) and the 10 most important root causes (id, title, impact, one sentence each). If a severity has brackets, explain them once in plain words: "critical (info while R-73 is open)" means that it does no harm today only because something is unfinished or broken, and becomes critical the moment that is fixed.
 
 ## 2. Attack chains
 For each chain: its name, the findings it uses, a step-by-step scenario, the outcome, and the cheapest fix that breaks the chain.

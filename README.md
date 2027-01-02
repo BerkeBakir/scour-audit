@@ -70,7 +70,7 @@ If an audit stops halfway, for example at a usage limit, run the same command ag
 
 These are instructions the agents follow, not a sandbox. Keep Claude Code's permission prompts on if you want to approve each command.
 
-- It writes only to `docs/scour/<date>/` in the audited project and fixes nothing.
+- In the audited project it writes only to `docs/scour/<date>/`, and it fixes nothing. Its own helper files may go to the session's temp folder.
 - It never tries an exploit. Attack paths are written scenarios.
 - It touches a live site only if you confirm it is yours, and then only with GET, HEAD and DNS lookups, plus at most one probe of 20 requests to check a rate limit.
 - On a live database it runs only SELECT and catalog queries.
@@ -95,6 +95,8 @@ An audit uses many subagents and can hit your plan's usage limit. Measured in De
 | same copy, on top of that quick audit | full | 25 min | 32 | 6.2 million |
 | private web app, about 70,000 lines | quick | about 65 min | 46 | 12.1 million |
 | same app, on top of that quick audit | full | 81 min | 54 | 12.1 million |
+| test app, 2 January 2027, after another round | quick | 33 min | 55 | 9.0 million |
+| the same test app | full, on top of that quick | 23 min | 21 | 4.1 million |
 
 The first quick run predates two changes that send fewer verifiers. Your numbers will differ.
 
@@ -112,7 +114,7 @@ claude
 
 Run `/scour full` there and compare the report with [test/ANSWER-KEY.md](test/ANSWER-KEY.md).
 
-In our runs, `full` found 36 of 36 planted problems three times, and `quick` found all 17 in its areas three times. The first `full` run on top of a `quick` one found 35 of 36: a broken link was noted in the ledger but did not reach the report. After a change to the instructions, a new `quick` plus `full` run found 36 of 36. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The corrections that came out of that run were tested in the `quick` and `full` runs of 1 January 2027. Splitting a large project by line count has not been tested. Severities often differ from the key, usually lower, because the verifiers look at what is reachable today.
+In our runs, `full` found 36 of 36 planted problems three times, and `quick` found all 17 in its areas three times. The first `full` run on top of a `quick` one found 35 of 36: a broken link was noted in the ledger but did not reach the report. After a change to the instructions, a new `quick` plus `full` run found 36 of 36. Read that with care: the same author wrote the checks and the traps, the app is tiny, and the auditors in the first `full` run were told that it had known problems. The third `full` run (30 December 2026) tested a large round of prompt changes. The corrections that came out of that run were tested in the `quick` and `full` runs of 1 January 2027. Splitting a large project by line count has not been tested. In all these runs severities often differed from the key, usually lower, because the verifiers looked only at what is reachable today. The rule has since changed: unfinished work, such as a placeholder provider address, no longer lowers a severity. On 2 January 2027 that change, and the smaller ones made with it, were tested in one more `quick` plus `full` run: 17 of 17 and 36 of 36, and the severity matched the key for 20 of the 36 problems (11 in the run before). That run also showed a known gap: when Scour compares the auditors' notes with the report, it skips checks that cite only a finding number, so a problem mentioned only in such a note can still be missed.
 
 After changing a skill file, run `bash validate.sh`. It checks the structure of the skill, not the quality of an audit. After changing a script, also run `bash test/mask-test.sh`, `bash test/ledger-test.sh` and `bash test/rules-test.sh`.
 

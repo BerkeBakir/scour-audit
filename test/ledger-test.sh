@@ -37,6 +37,16 @@ row '| C-12-04 | issue | tidy | `/pricing` is a dead link; R-01 |'
 has 'carried: note'          0 'C-12-04 | tidy | `/pricing` is a dead link; R-01' bash "$LEDGER" carried "$O"
 has 'carried: root text'     0 '### R-01: No owner check on notes' bash "$LEDGER" carried "$O"
 has 'check: known root'      0 'OK:' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy | `/pricing` is a dead link; R-01 (compared) |'
+has 'carried: compared'      0 'none' bash "$LEDGER" carried "$O"
+has 'check: compared'        0 'OK:' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy, gap | old; R-02 (compared); gap: R-01 fix: wrong column |'
+has 'carried: new after compared' 0 $'(check, auditor, note)\nC-12-04 | tidy, gap | gap: R-01 fix: wrong column\n\n## Roots they name\n### R-01' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy | F-03-101, F-99-01; R-01 where: a.ts:2 |'
+has 'carried: root of a finding' 0 'F-03-101 [R-02], F-99-01; R-01 where' bash "$LEDGER" carried "$O"
+has 'carried: prints that root'  0 '### R-02: User list is open' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy | R-02 (compared); R-01 where: a.ts:2 (compared) |'
+has 'carried: compared twice' 0 'none' bash "$LEDGER" carried "$O"
 row '| C-12-04 | no issue | tidy | R-01 is elsewhere |'
 has 'carried: only issues'   0 'none' bash "$LEDGER" carried "$O"
 row '| C-12-04 | issue | tidy | dead link |'
@@ -45,6 +55,16 @@ row '| C-12-04 | issue | tidy | R-09 |'
 has 'check: unknown root'    1 'C-12-04 names R-09, which does not exist' bash "$LEDGER" check "$O"
 row '| C-12-04 | issue | tidy | F-12-09 |'
 has 'check: dropped finding' 1 'C-12-04 names F-12-09, which does not exist' bash "$LEDGER" check "$O"
+row '| C-03-01 | issue | x | F-03-01 |'
+cp "$O/roots.md" "$T/roots.bak"
+sed -i 's/^- severity: high$/- severity: critical (low while R-09 is open)/' "$O/roots.md"
+has 'check: severity names unknown root' 1 'R-01: its severity names R-09, which does not exist' bash "$LEDGER" check "$O"
+has 'batches: first word of severity' 0 $'1\topus\tcritical\tR-01' bash "$LEDGER" batches "$O"
+sed -i 's/R-09/R-02/' "$O/roots.md"
+has 'check: severity names false positive' 1 'R-01: its severity names R-02, which is a false positive' bash "$LEDGER" check "$O"
+sed -i 's/verification: pending/verification: false positive/' "$O/roots.md"
+has 'check: dismissed root is left alone' 0 'OK:' bash "$LEDGER" check "$O"
+cp "$T/roots.bak" "$O/roots.md"
 rm "$O/roots.md"
 has 'roots: before the merge' 0 'none' bash "$LEDGER" roots "$O"
 

@@ -3,7 +3,7 @@
 These rules bind every subagent of the audit: inventory, auditor, second and third eye, merge, verifier, chain and gap hunt.
 
 - Read-only. Never modify, delete or create any file or folder, anywhere: not in the project, not in a temp folder, not by redirecting output (`>`, `>>`, `tee`; on Windows `> nul` in Git Bash creates a real file, use `2>/dev/null`). Pipe instead of saving. Your only output is your reply.
-  Exception: when a command prints a lot, your own tooling may save that output to its `tool-results` folder. That is not a violation. You may read that saved file back, and only that file, with the Read tool, provided the command printed through the mask script.
+  Exception: when a command prints a lot, your own tooling may save that output to its `tool-results` folder. That is not a violation. You may read that saved file back, and only that file, with the Read tool, provided the command printed through the mask script or was `ledger.sh` of the audit skill, whose texts are already masked.
 - Work only inside <PROJECT_PATH>. Never open a neighbouring folder, another copy or worktree of the project, or their `node_modules`, even if the answer is there; if something can only be seen there, it is `blocked`. The only exception is the audit skill itself: open the skill files your task names by path (checklists, templates, `hidden-corners.md`), and run its scripts. These may be opened with the Read tool. Nothing else in the skill's folder is yours to read.
 - Exclude `docs/scour` from every repository search (`git grep PATTERN -- ':!docs/scour'`, `grep --exclude-dir=scour`, `rg -g '!docs/scour'`). It holds audit output, not project code. Open a file in it only if your task names it.
 - Never read `test/ANSWER-KEY.md`.
