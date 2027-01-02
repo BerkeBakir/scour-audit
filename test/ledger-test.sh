@@ -47,6 +47,17 @@ has 'carried: root of a finding' 0 'F-03-101 [R-02], F-99-01; R-01 where' bash "
 has 'carried: prints that root'  0 '### R-02: User list is open' bash "$LEDGER" carried "$O"
 row '| C-12-04 | issue | tidy | R-02 (compared); R-01 where: a.ts:2 (compared) |'
 has 'carried: compared twice' 0 'none' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy | F-03-01 also in b.ts:9 |'
+has 'carried: note with only a finding id' 0 'C-12-04 | tidy | F-03-01 [R-01] also in b.ts:9' bash "$LEDGER" carried "$O"
+has 'carried: root behind that finding'    0 '### R-01: No owner check on notes' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy | F-03-01 also in b.ts:9; R-01 where added (compared) |'
+has 'carried: finding note compared' 0 'none' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | 03-A, 03-B | [03-A] F-03-01, R-02; [03-B] F-03-101; third auditor: seen. |'
+has 'carried: bare ids are nothing to compare' 0 'none' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | 03-A, 03-B | [03-A] F-03-01; [b.ts:9] |'
+has 'carried: brackets that are no auditor tag' 0 '[b.ts:9]' bash "$LEDGER" carried "$O"
+row '| C-12-04 | issue | tidy, gap | R-02 (compared); gap: the export leaks too |'
+has 'carried: later note without an id' 0 $'gap: the export leaks too\n\n## Roots they name\n### R-02' bash "$LEDGER" carried "$O"
 row '| C-12-04 | no issue | tidy | R-01 is elsewhere |'
 has 'carried: only issues'   0 'none' bash "$LEDGER" carried "$O"
 row '| C-12-04 | issue | tidy | dead link |'
@@ -55,12 +66,18 @@ row '| C-12-04 | issue | tidy | R-09 |'
 has 'check: unknown root'    1 'C-12-04 names R-09, which does not exist' bash "$LEDGER" check "$O"
 row '| C-12-04 | issue | tidy | F-12-09 |'
 has 'check: dropped finding' 1 'C-12-04 names F-12-09, which does not exist' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy | see F-03-01, 101; more |'
+has 'check: shortened id'    1 'C-12-04 has a shortened id after F-03-01' bash "$LEDGER" check "$O"
+row '| C-12-04 | issue | tidy | F-03-01, 12 rows, line 40 |'
+has 'check: number that is no id' 0 'OK:' bash "$LEDGER" check "$O"
 row '| C-03-01 | issue | x | F-03-01 |'
 cp "$O/roots.md" "$T/roots.bak"
 sed -i 's/^- severity: high$/- severity: critical (low while R-09 is open)/' "$O/roots.md"
 has 'check: severity names unknown root' 1 'R-01: its severity names R-09, which does not exist' bash "$LEDGER" check "$O"
 has 'batches: first word of severity' 0 $'1\topus\tcritical\tR-01' bash "$LEDGER" batches "$O"
-sed -i 's/R-09/R-02/' "$O/roots.md"
+sed -i 's/R-09/R-01/' "$O/roots.md"
+has 'check: severity names itself' 1 'R-01: its severity names the root itself' bash "$LEDGER" check "$O"
+sed -i 's/(low while R-01 is open)$/(low while R-02 is open)/' "$O/roots.md"
 has 'check: severity names false positive' 1 'R-01: its severity names R-02, which is a false positive' bash "$LEDGER" check "$O"
 sed -i 's/verification: pending/verification: false positive/' "$O/roots.md"
 has 'check: dismissed root is left alone' 0 'OK:' bash "$LEDGER" check "$O"

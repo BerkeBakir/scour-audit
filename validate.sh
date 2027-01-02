@@ -104,6 +104,7 @@ check_support_files() {
   done
   # SKILL.md and both task templates send the reader to this section
   grep -q '^### Conditional severity' "$ROOT/templates/finding.md" 2>/dev/null || missing "templates/finding.md: section 'Conditional severity' not found"
+  grep -q '^## Verdicts' "$ROOT/templates/finding.md" 2>/dev/null || missing "templates/finding.md: section 'Verdicts' not found"
   for t in '<MASK_SCRIPT>' '<PROJECT_PATH>'; do
     grep -qF "$t" "$ROOT/templates/common-rules.md" 2>/dev/null || missing "templates/common-rules.md: $t not found"
   done

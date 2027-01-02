@@ -35,6 +35,7 @@ You are the auditor for <AREA_TITLE> (one area, or several if you were given a b
 (one block per finding in the "Finding format" of <FINDING_TEMPLATE>: one field per line, exact field names, never several fields on one line; if none, write "No findings")
 ## Check results
 | check | result | note |
+(write every id in a note in full, `F-03-01, F-03-07`, never `F-03-01, 07`: a script looks them up)
 ## Files read
 (every file you read completely from first to last line, one path per line, also files you were not assigned. Write the paths out, never "all assigned files".)
 Searched only: (files you only searched with a pattern or read in part, one path per line; "none" if there are none)

@@ -100,5 +100,18 @@ FAIL=0
 for i in "${!IN[@]}"; do
   [ "${GOT[$i]-}" = "${WANT[$i]}" ] || { FAIL=1; printf 'FAIL: %s\n  expected: %s\n  got:      %s\n' "${IN[$i]}" "${WANT[$i]}" "${GOT[$i]-}"; }
 done
-[ $FAIL -eq 0 ] && echo "OK: ${#IN[@]} mask cases passed"
+# --check prints the place of an unmasked value, never the value
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf 'DB_PASSWORD=corr…se\nplain text\n' > "$T/clean.md"
+printf 'plain text\nDB_PASSWORD=correcthorse\nlast line, a@b.example, jane.doe@mail.org' > "$T/my report.md"
+out=$(bash "$MASK" --check "$T/clean.md" 2>&1); code=$?
+[ $code -eq 0 ] && [ "$out" = 'OK: nothing unmasked in 1 file(s)' ] || { FAIL=1; echo "FAIL: --check clean file (exit $code): $out"; }
+out=$(bash "$MASK" --check "$T/clean.md" "$T/my report.md" 2>&1); code=$?
+[ $code -eq 1 ] && [ "$out" = "UNMASKED: $T/my report.md:2"$'\n'"UNMASKED: $T/my report.md:3" ] || { FAIL=1; echo "FAIL: --check unmasked file (exit $code): $out"; }
+out=$(bash "$MASK" --check "$T/missing.md" 2>&1); code=$?
+[ $code -eq 2 ] || { FAIL=1; echo "FAIL: --check missing file (exit $code): $out"; }
+bash "$MASK" --check > /dev/null 2>&1 < /dev/null; code=$?
+[ $code -eq 2 ] || { FAIL=1; echo "FAIL: --check without files (exit $code)"; }
+
+[ $FAIL -eq 0 ] && echo "OK: ${#IN[@]} mask cases and 4 --check cases passed"
 exit $FAIL

@@ -3,7 +3,9 @@
 # (first 4 characters + … + last 2). Generic on purpose: it does not rely on known vendor prefixes.
 # File names stay readable, so evidence paths can be followed. Personal e-mail addresses keep their
 # first 2 characters and the domain; example domains and role accounts (support@, noreply@…) are left alone.
-# Usage: mask.sh FILE...   |   some-command | mask.sh
+# Usage: mask.sh FILE...   |   some-command | mask.sh   |   mask.sh --check FILE...
+# --check prints file:line of every line the mask would change, never the line itself, and writes nothing
+# (exit 0: nothing found, 1: found, 2: a file is missing).
 set -euo pipefail
 command -v perl >/dev/null || { echo "mask.sh: perl not found, nothing printed" >&2; exit 1; }
 filter() {
@@ -64,6 +66,22 @@ filter() {
     }gex;
   '
 }
+if [ "${1:-}" = --check ]; then
+  shift
+  [ $# -gt 0 ] || { echo "usage: mask.sh --check FILE..." >&2; exit 2; }
+  found=0
+  for f in "$@"; do
+    [ -f "$f" ] && [ -r "$f" ] || { echo "mask.sh: cannot read $f" >&2; exit 2; }
+    filter < "$f" | perl -e '
+      open my $h, "<", $ARGV[0] or exit 2; my $bad = 0;
+      while (defined(my $m = <STDIN>)) { my $o = <$h>; if (!defined $o || $o ne $m) { print "UNMASKED: $ARGV[0]:$.\n"; $bad = 1 } }
+      exit $bad' "$f" && code=0 || code=$?
+    [ $code -le 1 ] || exit 2
+    [ $code -eq 0 ] || found=1
+  done
+  [ $found -eq 1 ] || echo "OK: nothing unmasked in $# file(s)"
+  exit $found
+fi
 if [ $# -eq 0 ]; then filter; else
   for f in "$@"; do echo "=== $f"; cat -n -- "$f" | filter; done
 fi

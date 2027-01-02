@@ -2,8 +2,9 @@
 # Bookkeeping for one audit folder. Reads OUT and prints; never writes a file.
 #   ledger.sh check OUT             count ids and statuses, list every inconsistency (exit 1 if there is one)
 #   ledger.sh roots OUT             id, verification and title of every root, one per line ("none" before the merge)
-#   ledger.sh carried OUT           every "issue" check that names a root, with its note, then those roots;
-#                                   a finding id is followed by its root in square brackets; the part of a note up to its last "(compared)" is done and left out
+#   ledger.sh carried OUT           every "issue" check with a note to compare, whether it cites a root or only a finding, then the roots behind them;
+#                                   a finding id is followed by its root in square brackets; left out: the part of a note up to its
+#                                   last "(compared)", and a note that holds nothing but ids
 #   ledger.sh batches OUT           verification batches for all roots that are still "pending"
 #   ledger.sh show OUT R-01 R-02…   those roots plus the full text of their member findings
 set -euo pipefail
@@ -70,12 +71,18 @@ if ($cmd eq 'carried') {
   my (%use, $n, %of);
   for my $r (@rorder) { $of{$_} //= $r for members($r) }
   for my $c (rows('Checks')) {
-    my $note = join ' | ', @$c[3 .. $#$c];
-    $note =~ s/^.*\(compared\)[\s;,.|]*//;
-    next unless $c->[1] =~ /^issue\b/ and my @r = $note =~ /\b($RID)\b/g;
-    $note =~ s/\b($FID)\b/$of{$1} ? "$1 [$of{$1}]" : $1/ge;    # a note may cite a finding instead of its root
-    @r = $note =~ /\b($RID)\b/g;
-    print "## Checks that name a root (check, auditor, note)\n" unless $n++;
+    next unless $c->[1] =~ /^issue\b/;
+    my $all = join ' | ', @$c[3 .. $#$c];
+    (my $note = $all) =~ s/^.*\(compared\)[\s;,.|]*//;
+    # ids, auditor tags and "third auditor: seen" alone say nothing that could be missing from a root
+    (my $text = $note) =~ s/\b(?:$FID|$RID)\b|third auditor: (?:not )?seen//g;
+    $text =~ s/\[([\w-]+)\]/$c->[2] =~ m{(?<![\w-])\Q$1\E(?![\w-])} ? '' : $1/ge;
+    next unless $text =~ /\w/;
+    my $cite = sub { my $t = shift; $t =~ s/\b($FID)\b/$of{$1} ? "$1 [$of{$1}]" : $1/ge; $t };    # a note may cite a finding instead of its root
+    $note = $cite->($note);
+    my @r = $note =~ /\b($RID)\b/g;
+    @r = $cite->($all) =~ /\b($RID)\b/g unless @r;    # a later note without an id belongs to the roots named before it
+    print "## Checks with a note to compare (check, auditor, note)\n" unless $n++;
     print "$c->[0] | $c->[2] | $note\n"; $use{$_}++ for @r;
   }
   print "none\n" unless $n;
@@ -110,6 +117,7 @@ for my $r (@rorder) {
   push @problems, "$r: unreadable verification" unless $v;
   push @problems, "$r: no members" unless @m;
   for my $c (field($R{$r}, 'severity') =~ /\b($RID)\b/g) {    # the obstacle named in a conditional severity
+    push @problems, "$r: its severity names the root itself" if $c eq $r;
     push @problems, "$r: its severity names $c, which does not exist" unless $R{$c};
     push @problems, "$r: its severity names $c, which is a false positive" if $v ne 'false positive' && $R{$c} && verdict($R{$c}) eq 'false positive';
   }
@@ -154,6 +162,8 @@ for (rows('Checks')) {
   $cr{ $s // '?' }++;
   my $note = join ' ', @c[2 .. $#c];
   my @f = $note =~ /\b($FID)\b/g; my @r = $note =~ /\b($RID)\b/g;
+  # "F-03-01, 07": the second id cannot be looked up
+  push @problems, "coverage: $c[0] has a shortened id after $1, write it in full" if $note =~ /\b($FID|$RID)(?: \[$RID\])?,\s*\d{2,}\s*(?:[,.;|)]|$)/;
   push @problems, "coverage: $c[0] is an issue but names no finding or root" if ($s // '') eq 'issue' && !@f && !@r;
   push @problems, "coverage: $c[0] names $_, which does not exist" for grep { !$F{$_} } @f;
   push @problems, "coverage: $c[0] names $_, which does not exist" for grep { @rorder && !$R{$_} } @r;
